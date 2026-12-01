@@ -5,8 +5,10 @@ runs:
   using: composite
   steps:
     - name: Install Flutter
-      run: brew install --cask flutter
-      shell: bash
+      uses: flutter-actions/setup-flutter@54feb1e258158303e041b9eaf89314dcfbf6d38a
+      with:
+        channel: stable
+        version: '3.47.9'
     - name: Get Flutter Dependencies
       run: pushd example && flutter pub get && popd
       shell: bash
