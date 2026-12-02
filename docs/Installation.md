@@ -58,9 +58,11 @@ android {
 
 #### iOS
 
-The plugin supports both Swift Package Manager (SwiftPM) and CocoaPods. The Dart dependency added in step 2 is the same for either option.
+The plugin supports only Swift Package Manager (SwiftPM).
 
-##### Swift Package Manager
+<!-- begin box warning -->
+CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
+<!-- end -->
 
 Flutter 3.44 and newer enable SwiftPM by default. To install the plugin in an iOS app:
 
@@ -71,22 +73,6 @@ Flutter 3.44 and newer enable SwiftPM by default. To install the plugin in an iO
 You can check the integration in Xcode under **Package Dependencies**: `FlutterGeneratedPluginSwiftPackage` should be present. Flutter manages the plugin and its native dependencies, so there is no need to add this repository or `PowerAuth2` as a separate Xcode package.
 
 If SwiftPM was previously disabled, run `flutter config --enable-swift-package-manager` and remove any `enable-swift-package-manager: false` setting from the `flutter.config` section of your app's `pubspec.yaml`. Flutter may still use CocoaPods for other plugins that do not support SwiftPM. See [Flutter's SwiftPM guide](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers) for details.
-
-##### CocoaPods
-
-If your project uses CocoaPods, ensure the platform version in `ios/Podfile` is at least 15.0:
-
-```ruby
-platform :ios, '15.0'
-```
-
-Then install pods:
-
-```bash
-cd ios
-pod install
-cd ..
-```
 
 If the application uses Face ID for biometric authentication, add a user-facing usage description to `ios/Runner/Info.plist`:
 

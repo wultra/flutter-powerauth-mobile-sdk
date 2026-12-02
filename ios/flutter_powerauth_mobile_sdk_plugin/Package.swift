@@ -15,7 +15,6 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        // Mirrors the CocoaPods `PowerAuth2` dependency (`~> 2.1.0`).
         .package(url: "https://github.com/wultra/powerauth-mobile-sdk", .upToNextMinor(from: "2.1.0")),
     ],
     targets: [
