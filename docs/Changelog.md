@@ -10,6 +10,7 @@
 * Updated the native PowerAuth Mobile SDK dependencies to version 2.1 (iOS `~> 2.1.0`, Android `2.1.+`). [(#127)](https://github.com/wultra/flutter-powerauth-mobile-sdk/issues/127)
 * Raised the minimum supported iOS version to 15.0 to support Xcode 27. [(#127)](https://github.com/wultra/flutter-powerauth-mobile-sdk/issues/127)
 * Added `PowerAuthActivationStatus.blockExpirationTime` with the time when a temporarily blocked activation will be unblocked. [(#127)](https://github.com/wultra/flutter-powerauth-mobile-sdk/issues/127)
+* For all breaking changes, see the [migration guide from version 2.0.x to 3.0.x](Migration-from-2.0-to-3.0.md).
 
 ## 2.0.1
 
