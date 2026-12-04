@@ -21,11 +21,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    androidResources {
-        // Temporary workaround, see https://github.com/wultra/flutter-powerauth-mobile-sdk/issues/132
-        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
-    }
-
     defaultConfig {
         applicationId = "com.wultra.flutter_powerauth_mobile_sdk_plugin_example"
 
