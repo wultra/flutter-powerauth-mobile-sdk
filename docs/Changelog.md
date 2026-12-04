@@ -2,7 +2,7 @@
 
 ## TBA
 
-- TBA
+* Removed CocoaPods integration for iOS. Use Swift Package Manager instead. [(#138)](https://github.com/wultra/flutter-powerauth-mobile-sdk/issues/138)
 
 ## 3.0.0
 
