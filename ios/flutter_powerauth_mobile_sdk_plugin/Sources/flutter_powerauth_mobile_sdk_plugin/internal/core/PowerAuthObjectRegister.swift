@@ -100,6 +100,26 @@ internal class PowerAuthObjectRegister {
         }
     }
     
+    /// Uses an object only if it belongs to the given instance.
+    func use<T>(id: String, ownerId: String) -> T? {
+        return lock.synchronized {
+            guard register[id]?.tag == ownerId else {
+                return nil
+            }
+            return findManagedObject(id: id, action: .use)
+        }
+    }
+    
+    /// Moves an object that belongs to the given instance out of the register.
+    func take<T>(id: String, ownerId: String) -> T? {
+        return lock.synchronized {
+            guard register[id]?.tag == ownerId else {
+                return nil
+            }
+            return findManagedObject(id: id, action: .remove)
+        }
+    }
+    
     func useAny(id: String) -> Any? {
         return lock.synchronized {
             return findManagedObject(id: id, action: .use, validateType: false)

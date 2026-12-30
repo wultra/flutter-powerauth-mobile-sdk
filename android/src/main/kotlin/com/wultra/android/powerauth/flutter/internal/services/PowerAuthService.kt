@@ -620,10 +620,11 @@ internal class PowerAuthService(
         usePowerAuth(call, result) { sdk ->
             val newPasswordMap: Map<String, Any> = call.getRequiredArgument(NEW_PASSWORD)
             val newPassword = buildOwnedPasswordObject(newPasswordMap)
-            val passwordChangeDataId: String = call.getRequiredArgument(PASSWORD_CHANGE_DATA)
             val passwordChangeData = try {
-                objectRegister.touchObject(
+                val passwordChangeDataId: String = call.getRequiredArgument(PASSWORD_CHANGE_DATA)
+                objectRegister.takeObject(
                     passwordChangeDataId,
+                    call.getRequiredArgument(INSTANCE_ID),
                     PowerAuthPasswordChangeData::class.java
                 )
                     ?: throw WrapperException(
@@ -634,21 +635,24 @@ internal class PowerAuthService(
                 newPassword.destroy()
                 throw t
             }
+            val cleanup = {
+                newPassword.destroy()
+                passwordChangeData.cleanup()
+            }
             try {
-                sdk.finishPasswordChange(context, newPassword, passwordChangeData, object : IFinishPasswordChangeListener {
+                sdk.finishPasswordChange(context, newPassword, passwordChangeData.managedInstance(), object : IFinishPasswordChangeListener {
                     override fun onFinishPasswordChangeSucceed() {
-                        newPassword.destroy()
-                        objectRegister.removeObject(passwordChangeDataId, PowerAuthPasswordChangeData::class.java)
+                        cleanup()
                         result.success(null)
                     }
 
                     override fun onFinishPasswordChangeFailed(t: Throwable) {
-                        newPassword.destroy()
+                        cleanup()
                         Errors.error(result, t)
                     }
                 })
             } catch (t: Throwable) {
-                newPassword.destroy()
+                cleanup()
                 throw t
             }
         }
@@ -993,7 +997,11 @@ internal class PowerAuthService(
                 }
             } else {
                 biometryKey = biometryKeyId?.let { keyId ->
-                    objectRegister.useObjectAndTransform(keyId, SecureData::class.java) { key ->
+                    objectRegister.useObjectAndTransform(
+                        keyId,
+                        SecureData::class.java,
+                        ownerId = call.getRequiredArgument(INSTANCE_ID)
+                    ) { key ->
                         key.copy()
                     }
                         ?: throw WrapperException(
