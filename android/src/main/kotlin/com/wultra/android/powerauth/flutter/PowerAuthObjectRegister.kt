@@ -302,16 +302,22 @@ class PowerAuthObjectRegister(private val isDebug: Boolean) {
      * This is useful for one-shot native objects whose independent copy must be created before
      * the register cleanup job is allowed to destroy the registered instance.
      * Not suitable for heavy operations, as it locks the whole register
+     *
+     * If [ownerId] is set, only an object that belongs to that instance is returned.
      */
     fun <T : Any, R : Any> useObjectAndTransform(
         id: String,
         type: Class<T>,
+        ownerId: String? = null,
         transform: (T) -> R
     ): R? = lock.withLock {
         val holder = managedObjects[id] ?: return@withLock null
         val instance = holder.obj.managedInstance()
 
-        if (!holder.isStillValid || !type.isInstance(instance)) {
+        if (!holder.isStillValid ||
+            !type.isInstance(instance) ||
+            (ownerId != null && holder.tag != ownerId)
+        ) {
             return@withLock null
         }
 
@@ -327,6 +333,29 @@ class PowerAuthObjectRegister(private val isDebug: Boolean) {
 
     fun <T : Any> removeObject(id: String, type: Class<T>): T? = lock.withLock {
         return@withLock findAndProcessObject(id, type, OPT_REMOVE)
+    }
+
+    /**
+     * Moves an object that belongs to [ownerId] out of the register.
+     *
+     * The object is not cleaned up. The caller owns it and must call [IManagedObject.cleanup].
+     */
+    fun <T : Any> takeObject(
+        id: String,
+        ownerId: String,
+        type: Class<T>
+    ): IManagedObject<T>? = lock.withLock {
+        val holder = managedObjects[id] ?: return@withLock null
+        if (!holder.isStillValid ||
+            !type.isInstance(holder.obj.managedInstance()) ||
+            holder.tag != ownerId
+        ) {
+            return@withLock null
+        }
+        managedObjects.remove(id)
+
+        @Suppress("UNCHECKED_CAST")
+        return@withLock holder.obj as IManagedObject<T>
     }
 
     /**

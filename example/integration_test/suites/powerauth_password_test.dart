@@ -91,6 +91,54 @@ main() {
       );
     });
 
+    test('testPasswordChangeDataBelongsToInstance', () async {
+      final otherSdk = PowerAuth(IntegrationHelper.randomString(30));
+      final otherHelper = IntegrationHelper(otherSdk);
+      await otherHelper.configure();
+      try {
+        await otherHelper.prepareActiveActivation(
+          await credentials.validPasswordObject(),
+        );
+        final changeData = await otherSdk.beginPasswordChange(
+          await credentials.validPasswordObject(),
+        );
+        await expectLater(
+          sdk.finishPasswordChange(
+            await credentials.invalidPasswordObject(),
+            changeData,
+          ),
+          throwsPowerAuthCode(PowerAuthErrorCode.invalidNativeObject),
+        );
+        // Neither password was changed.
+        await validatePassword(await credentials.validPasswordObject());
+        await (await otherSdk.beginPasswordChange(
+          await credentials.validPasswordObject(),
+        )).release();
+      } finally {
+        await otherHelper.cleanup();
+      }
+    });
+
+    test('testPasswordChangeDataIsUsedOnce', () async {
+      final changeData = await sdk.beginPasswordChange(
+        await credentials.validPasswordObject(),
+      );
+      final first = sdk.finishPasswordChange(
+        await credentials.invalidPasswordObject(),
+        changeData,
+      );
+      final second = sdk.finishPasswordChange(
+        await credentials.validPasswordObject(),
+        changeData,
+      );
+      await expectLater(
+        second,
+        throwsPowerAuthCode(PowerAuthErrorCode.invalidNativeObject),
+      );
+      await first;
+      await validatePassword(await credentials.invalidPasswordObject());
+    });
+
     test('testMultiCodePointPassword', () async {
       // 👍🏽 is U+1F44D U+1F3FD, e\u0301 is U+0065 U+0301
       const password = 'Sk💀ll👍🏽e\u0301';

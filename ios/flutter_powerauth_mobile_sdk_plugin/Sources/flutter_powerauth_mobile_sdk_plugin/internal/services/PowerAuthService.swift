@@ -517,19 +517,18 @@ internal class PowerAuthService: PowerAuthFlutterService {
 
     func finishPasswordChange(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) throws {
         try usePowerAuth(call, result) { sdk, wrap in
+            let instanceId: String = try call.requireParameter(Args.instanceId)
             let newPasswordMap: FlutterMap = try call.requireParameter(Args.newPassword)
             let changeDataId: String = try call.requireParameter(Args.passwordChangeData)
-            guard let changeData: PowerAuthPasswordChangeData = self.register.touch(id: changeDataId) else {
+            guard let changeData: PowerAuthPasswordChangeData = self.register.take(id: changeDataId, ownerId: instanceId) else {
                 throw PluginException(.invalidNativeObject, message: "Password change data object is no longer valid.")
             }
             let newPassword = try self.usePassword(newPasswordMap).copyToImmutable()
-            sdk.finishPasswordChange(newPassword: newPassword, changeData: changeData) { [newPassword] error in
+            sdk.finishPasswordChange(newPassword: newPassword, changeData: changeData) { [newPassword, changeData] error in
                 wrap {
                     if let error {
                         throw error
                     }
-                    // Consume change data only after a successful change.
-                    let _: PowerAuthPasswordChangeData? = self.register.remove(id: changeDataId)
                     result(nil)
                 }
             }
@@ -1084,7 +1083,8 @@ internal class PowerAuthService: PowerAuthFlutterService {
                 guard let biometryKeyId = dict["biometryKeyId"] as? String else {
                     throw PluginException(.wrongParameter, message: "Biometric signing requires a pre-authorized biometry key.")
                 }
-                guard let biometryKeyData: PowerAuthSecureData = register.use(id: biometryKeyId) else {
+                let instanceId: String = try call.requireParameter(Args.instanceId)
+                guard let biometryKeyData: PowerAuthSecureData = register.use(id: biometryKeyId, ownerId: instanceId) else {
                     throw PluginException(.invalidNativeObject, message: "Biometric key in PowerAuthAuthentication object is no longer valid.")
                 }
                 // The source handle may be consumed, so authentication owns a copy.
