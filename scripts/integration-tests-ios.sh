@@ -9,25 +9,32 @@ is_simulator_booted() {
   xcrun simctl list devices | grep -F "$sim_id" | grep -Fq "(Booted)"
 }
 
-wait_for_flutter_device() {
-  sim_id="$1"
-  max_attempts=30
-  delay_seconds=2
-  attempt=1
+# System services the tests do not use
+UNUSED_SIMULATOR_SERVICES=(
+  # wallpapers and widgets
+  com.apple.PosterBoard com.apple.chronod
+  # push and background app services
+  com.apple.apsd com.apple.amsengagementd com.apple.email.maild com.apple.newsd
+  com.apple.calaccessd com.apple.remindd com.apple.homed
+  # Siri, suggestions and Spotlight
+  com.apple.assistantd com.apple.siriactionsd com.apple.linkd com.apple.suggestd
+  com.apple.intelligenceplatformd com.apple.intelligenceflowd com.apple.searchd
+  # Health and Fitness
+  com.apple.healthd com.apple.healthappd com.apple.fitcore com.apple.nanotimekitcompaniond
+  # Photos
+  com.apple.assetsd com.apple.photoanalysisd com.apple.mediaanalysisd
+)
 
-  while [ "$attempt" -le "$max_attempts" ]; do
-    if flutter devices --machine | grep -Fq "$sim_id"; then
-      echo "Simulator $sim_id is visible to Flutter (attempt $attempt/$max_attempts)."
-      return 0
-    fi
-
-    sleep "$delay_seconds"
-    attempt=$((attempt + 1))
+# A new iOS 27 simulator starts hundreds of processes, which a hosted runner cannot handle.
+# The simulator reads the disabled services from this undocumented file when it boots.
+disable_unused_simulator_services() {
+  store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$1/disabled.plist"
+  mkdir -p "$(dirname "$store")"
+  [ -f "$store" ] || plutil -create xml1 "$store"
+  for service in "${UNUSED_SIMULATOR_SERVICES[@]}"; do
+    /usr/libexec/PlistBuddy -c "Delete :$service" "$store" >/dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :$service bool true" "$store"
   done
-
-  echo "ERROR: Simulator $sim_id did not appear in Flutter device list in time." >&2
-  flutter devices >&2 || true
-  return 1
 }
 
 # path to the script folder
@@ -44,7 +51,6 @@ if [ -z "$SIM_ID" ]; then
 fi
 
 echo "Selected iOS simulator: $SIM_LINE"
-echo "Booting iOS Simulator with ID: $SIM_ID"
 
 # ensure the selected simulator is shut down when the script exits (success or failure)
 trap 'xcrun simctl shutdown "$SIM_ID" >/dev/null 2>&1 || true' EXIT
@@ -57,18 +63,24 @@ else
   echo "Simulator $SIM_ID is already shutdown."
 fi
 
-# boot the simulator and wait until it is fully booted before launching tests,
-# otherwise the app launch / VM service attach can stall indefinitely
-xcrun simctl bootstatus "$SIM_ID" -b 
-
 (
   cd "$SCRIPT_FOLDER/../example"
 
   # use Swift Package Manager for iOS dependency resolution instead of CocoaPods
   flutter config --enable-swift-package-manager
 
-  wait_for_flutter_device "$SIM_ID"
-
+  # build before booting the simulator, so they do not compete for the runner
   flutter build ios --config-only --no-pub integration_test/plugin_integration_test.dart
-  xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO
+  XCODEBUILD_ARGS=(-workspace ios/Runner.xcworkspace -scheme Runner -destination "platform=iOS Simulator,id=$SIM_ID")
+  xcodebuild build-for-testing "${XCODEBUILD_ARGS[@]}"
+
+  if [ "${CI:-}" = "true" ]; then
+    disable_unused_simulator_services "$SIM_ID"
+  fi
+
+  # wait until the simulator is fully booted before launching tests, otherwise the app launch can stall indefinitely
+  echo "Booting iOS Simulator with ID: $SIM_ID"
+  xcrun simctl bootstatus "$SIM_ID" -b
+
+  xcodebuild test-without-building "${XCODEBUILD_ARGS[@]}" -parallel-testing-enabled NO
 )
