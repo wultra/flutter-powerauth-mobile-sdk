@@ -82,5 +82,12 @@ fi
   echo "Booting iOS Simulator with ID: $SIM_ID"
   xcrun simctl bootstatus "$SIM_ID" -b
 
-  xcodebuild test-without-building "${XCODEBUILD_ARGS[@]}" -parallel-testing-enabled NO
+  LOG_FILE=$(mktemp)
+  xcodebuild test-without-building "${XCODEBUILD_ARGS[@]}" -parallel-testing-enabled NO | tee "$LOG_FILE"
+
+  # Xcode is not told about tests that fail in setUp, so look for failures in the Flutter output too
+  if grep -E 'flutter: [0-9]+:[0-9]+ .*\[E\]$' "$LOG_FILE"; then
+    echo "ERROR: The Flutter tests listed above failed." >&2
+    exit 1
+  fi
 )
