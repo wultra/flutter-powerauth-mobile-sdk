@@ -72,6 +72,18 @@ abstract class BasePowerAuthService(
         )
     }
 
+    // Flutter sends integers that don't fit into 32 bits as Long. Reading them as Int would truncate them.
+    protected fun MethodCall.getRequiredLongArgument(key: String): Long =
+        getRequiredArgument<Number>(key).toLong()
+
+    protected fun MethodCall.getRequiredIntArgument(key: String): Int {
+        val value = getRequiredLongArgument(key)
+        if (value !in Int.MIN_VALUE..Int.MAX_VALUE) {
+            throw WrapperException(Errors.EC_WRONG_PARAMETER, "Argument '$key' is out of range: $value")
+        }
+        return value.toInt()
+    }
+
     override fun cleanUp() {
         // Default implementation does nothing, but can be overridden by services that need to clean up.
     }

@@ -51,7 +51,7 @@ internal class PowerAuthCoreCryptoUtilsService : BasePowerAuthService(null) {
 
     private fun randomBytes(call: MethodCall, result: Result) {
         try {
-            val length: Int = call.getRequiredArgument(LENGTH)
+            val length = call.getRequiredIntArgument(LENGTH)
             if (length <= 0) {
                 throw WrapperException(Errors.EC_WRONG_PARAMETER, "Length must be positive number")
             }

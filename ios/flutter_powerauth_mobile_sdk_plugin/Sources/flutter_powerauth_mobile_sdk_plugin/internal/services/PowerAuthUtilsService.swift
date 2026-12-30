@@ -59,15 +59,22 @@ internal class PowerAuthUtilsService: PowerAuthFlutterService {
         }
     }
     
+    // Numbers that don't fit into UInt32 are read as 0, which is never a valid character.
+    private func typedCharacter(_ call: FlutterMethodCall) throws -> UInt32 {
+        let character: Int = try call.requireParameter(Args.character)
+        return UInt32(exactly: character) ?? 0
+    }
+
     private func validateTypedCharacter(_ call: FlutterMethodCall, result: @escaping FlutterResult) throws {
-        let char: Int = try call.requireParameter(Args.character)
-        result(PowerAuthActivationCodeUtil.validateTypedCharacter(UInt32(char)))
+        result(PowerAuthActivationCodeUtil.validateTypedCharacter(try typedCharacter(call)))
     }
     
     private func correctTypedCharacter(_ call: FlutterMethodCall, result: @escaping FlutterResult) throws {
-        let char: Int = try call.requireParameter(Args.character)
-        let validated = PowerAuthActivationCodeUtil.validateAndCorrectTypedCharacter(UInt32(char))
-        result(validated)
+        let corrected = PowerAuthActivationCodeUtil.validateAndCorrectTypedCharacter(try typedCharacter(call))
+        guard corrected != 0 else {
+            throw PluginException(.invalidCharacter, message: "Invalid character that cannot be corrected.")
+        }
+        result(corrected)
     }
 
     private func getEnvironmentInfo(_ call: FlutterMethodCall, result: @escaping FlutterResult) throws {

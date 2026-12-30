@@ -15,9 +15,11 @@
  */
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_powerauth_mobile_sdk_plugin/flutter_powerauth_mobile_sdk_plugin.dart';
+import '../utils/helper_functions.dart';
 import '../utils/native_test.dart';
 
 String _toHex(Uint8List data) =>
@@ -64,6 +66,14 @@ void main() {
         ),
       );
     });
+
+    // iOS supports 64-bit lengths, so it would try to allocate the memory.
+    test('testRandomBytesOutOf32BitRange', () async {
+      await expectLater(
+        PowerAuthCryptoUtils.randomBytes(0x100000008),
+        throwsPowerAuthCode(PowerAuthErrorCode.wrongParameter),
+      );
+    }, skip: !Platform.isAndroid);
 
     test('testHashSha256', () async {
       // 1) Empty string
