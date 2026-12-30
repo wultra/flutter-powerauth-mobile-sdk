@@ -93,10 +93,6 @@ internal class PowerAuthPasswordService(
         }
     }
 
-    // Flutter sends integers that don't fit into 32 bits as Long. Reading them as Int would truncate them.
-    private fun MethodCall.getRequiredLongArgument(key: String): Long =
-        getRequiredArgument<Number>(key).toLong()
-
     private fun <T> withPasswordAndCharacter(
         call: MethodCall,
         result: Result,

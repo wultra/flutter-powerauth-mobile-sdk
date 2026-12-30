@@ -16,6 +16,8 @@
 
 import 'package:flutter_powerauth_mobile_sdk_plugin/flutter_powerauth_mobile_sdk_plugin.dart';
 
+import 'package:flutter_powerauth_mobile_sdk_plugin_example/config.dart';
+
 import '../utils/activation_credentials.dart';
 import '../utils/helper_functions.dart';
 import '../utils/integration_helper.dart';
@@ -43,6 +45,30 @@ void main() {
     tearDown(() async {
       await helper.cleanup();
       await cleanupHelper.dispose();
+    });
+
+    test('encryption key index is not truncated', () async {
+      await sdk.deconfigure();
+      await helper.configure(
+        configuration: PowerAuthConfiguration(
+          configuration: AppConfig.sdkConfig,
+          baseEndpointUrl: AppConfig.enrollmentUrl,
+          algorithm: PowerAuthAlgorithm.legacy,
+        ),
+      );
+      final password = await credentials.validPasswordObject(destroyOnUse: false);
+      cleanupHelper.cleanup.add(password);
+      await helper.prepareActiveActivation(password);
+      final authentication = PowerAuthAuthentication.password(password);
+
+      // ignore: deprecated_member_use
+      final fetchKey = sdk.fetchEncryptionKey;
+      final key = await fetchKey(authentication, 1);
+      expect(await fetchKey(authentication, 0x100000001), isNot(key));
+      await expectLater(
+        fetchKey(authentication, -1),
+        throwsPowerAuthCode(PowerAuthErrorCode.wrongParameter),
+      );
     });
 
     test('derives deterministic isolated keys and enforces lifecycle', () async {

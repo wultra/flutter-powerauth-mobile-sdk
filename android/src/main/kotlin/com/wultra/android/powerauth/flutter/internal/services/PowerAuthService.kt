@@ -1218,14 +1218,20 @@ internal class PowerAuthService(
     }
 
     private fun fetchEncryptionKey(call: MethodCall, result: Result) {
-        val index: Int = call.getRequiredArgument("index")
+        val index = call.getRequiredLongArgument("index")
+        if (index < 0) {
+            throw WrapperException(
+                Errors.EC_WRONG_PARAMETER,
+                "Encryption key index must not be negative."
+            )
+        }
 
         usePowerAuth(call, result) { sdk ->
             withOwnedAuthentication(call) { authentication ->
                 sdk.fetchEncryptionKey(
                     context,
                     authentication,
-                    index.toLong(),
+                    index,
                     object : IFetchEncryptionKeyListener {
                         override fun onFetchEncryptionKeySucceed(key: SecureData) {
                             result.success(key.sensitiveData)
@@ -1289,7 +1295,7 @@ internal class PowerAuthService(
         try {
             val objectId: String = call.getRequiredArgument(OBJECT_ID)
             val index: Number = call.getRequiredArgument("index")
-            val keySize: Int = call.getRequiredArgument(KEY_SIZE)
+            val keySize = call.getRequiredIntArgument(KEY_SIZE)
             val vaultKey = objectRegister.touchObject(objectId, PowerAuthSecureVaultKey::class.java)
                 ?: throw WrapperException(
                     Errors.EC_INVALID_NATIVE_OBJECT,

@@ -19,6 +19,7 @@ package com.wultra.android.powerauth.flutter.internal.services
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.wultra.android.powerauth.flutter.Constants
 import com.wultra.android.powerauth.flutter.Errors
 import com.wultra.android.powerauth.flutter.WrapperException
 import com.wultra.android.powerauth.flutter.internal.core.BasePowerAuthService
@@ -91,9 +92,15 @@ internal class PowerAuthUtilsService(private val context: Context) : BasePowerAu
         }
     }
 
+    // Numbers that are not Unicode code points are read as 0, which is never a valid character.
+    private fun getTypedCharacter(call: MethodCall): Int {
+        val character = call.getRequiredLongArgument(CHARACTER)
+        return if (character in 0..Constants.CODEPOINT_MAX) character.toInt() else 0
+    }
+
     private fun validateTypedCharacter(call: MethodCall, result: Result) {
         try {
-            val characterInt: Int = call.getRequiredArgument(CHARACTER)
+            val characterInt = getTypedCharacter(call)
             result.success(ActivationCodeUtil.validateTypedCharacter(characterInt))
         } catch (e: NumberFormatException) {
             Errors.error(
@@ -111,7 +118,7 @@ internal class PowerAuthUtilsService(private val context: Context) : BasePowerAu
 
     private fun correctTypedCharacter(call: MethodCall, result: Result) {
         try {
-            val characterInt: Int = call.getRequiredArgument(CHARACTER)
+            val characterInt = getTypedCharacter(call)
             val corrected: Int = ActivationCodeUtil.validateAndCorrectTypedCharacter(characterInt)
 
             if (corrected == 0) {

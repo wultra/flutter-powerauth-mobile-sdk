@@ -15,7 +15,11 @@
  */
 
 import 'package:flutter_powerauth_mobile_sdk_plugin/flutter_powerauth_mobile_sdk_plugin.dart';
+import '../utils/helper_functions.dart';
 import '../utils/native_test.dart';
+
+// The last one is 'A' if only its lower 32 bits are read.
+const _outOfRangeCharacters = [-1, 0x110000, 0x100000041];
 
 void main() {
   group('PowerAuthActivationCodeUtil – validateActivationCode', () {
@@ -165,6 +169,15 @@ void main() {
         );
       });
     }
+
+    test('out of range', () async {
+      for (final character in _outOfRangeCharacters) {
+        expect(
+          await PowerAuthActivationCodeUtil.validateTypedCharacter(character),
+          isFalse,
+        );
+      }
+    });
   });
 
   group('PowerAuthActivationCodeUtil – correctTypedCharacter', () {
@@ -191,24 +204,20 @@ void main() {
     const nonCorrectable = ['8', '9', '#', ' '];
     for (final ch in nonCorrectable) {
       test('non-correctable → $ch', () async {
-        try {
-          final result =
-              await PowerAuthActivationCodeUtil.correctTypedCharacter(
-                ch.codeUnitAt(0),
-              );
-          // iOS returns 0 for invalid characters that cannot be corrected
-          expect(result, 0);
-        } catch (e) {
-          expect(
-            e,
-            isA<PowerAuthException>().having(
-              (e) => e.code,
-              'code',
-              PowerAuthErrorCode.invalidCharacter,
-            ),
-          );
-        }
+        await expectLater(
+          PowerAuthActivationCodeUtil.correctTypedCharacter(ch.codeUnitAt(0)),
+          throwsPowerAuthCode(PowerAuthErrorCode.invalidCharacter),
+        );
       });
     }
+
+    test('out of range', () async {
+      for (final character in _outOfRangeCharacters) {
+        await expectLater(
+          PowerAuthActivationCodeUtil.correctTypedCharacter(character),
+          throwsPowerAuthCode(PowerAuthErrorCode.invalidCharacter),
+        );
+      }
+    });
   });
 }
