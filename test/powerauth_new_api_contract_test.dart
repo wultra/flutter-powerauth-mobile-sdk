@@ -71,6 +71,10 @@ void main() {
             'calculateJwsSignature' => 'header.payload.signature',
             'verifyJwsSignature' => null,
             'createCertificateSigningRequest' => 'certificate-request',
+            'authenticationHeaderForRequestWithParams' => <String, dynamic>{
+              'name': 'X-PowerAuth-Authorization',
+              'value': 'header',
+            },
             _ => throw StateError('Unexpected method ${call.method}'),
           };
         });
@@ -290,6 +294,42 @@ void main() {
         'isReusable': false,
       },
     });
+  });
+
+  test('request data changed after the call is not signed', () async {
+    final authentication = PowerAuthAuthentication.possession();
+    final params = {'amount': '100'};
+    final distinguishedNames = {'CN': 'Original'};
+    final subjectAltNames = ['original.example.com'];
+
+    final header = platform.authenticationHeaderForRequestWithParams(
+      'instance',
+      authentication,
+      'GET',
+      '/payment',
+      params,
+    );
+    final request = platform.createCertificateSigningRequest(
+      'instance',
+      authentication,
+      distinguishedNames,
+      subjectAltNames,
+      PowerAuthSignatureKeyId.device,
+    );
+    params['amount'] = '9999';
+    distinguishedNames['CN'] = 'Changed';
+    subjectAltNames[0] = 'changed.example.com';
+    await Future.wait([header, request]);
+
+    Map argumentsOf(String method) =>
+        calls.singleWhere((call) => call.method == method).arguments as Map;
+    expect(
+      argumentsOf('authenticationHeaderForRequestWithParams')['params'],
+      {'amount': '100'},
+    );
+    final requestArguments = argumentsOf('createCertificateSigningRequest');
+    expect(requestArguments['distinguishedNames'], {'CN': 'Original'});
+    expect(requestArguments['subjectAltNames'], ['original.example.com']);
   });
 
   test('public-key export decodes both key types and rejects new native types', () async {

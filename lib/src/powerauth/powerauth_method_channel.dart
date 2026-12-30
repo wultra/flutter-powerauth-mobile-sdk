@@ -329,13 +329,14 @@ class PowerAuthMethodChannel extends PowerAuthPlatform with MethodChannelHelper 
     String uriId, [
     Map<String, String>? params,
   ]) async {
+    final paramsSnapshot = params == null ? null : Map.of(params);
     final result = await invokeMethod<Map<dynamic, dynamic>>(
       'authenticationHeaderForRequestWithParams',
       await _authenticate(instanceId, authentication, {
         'instanceId': instanceId,
         'method': method,
         'uriId': uriId,
-        'params': params
+        'params': paramsSnapshot
       })
     );
     return PowerAuthHttpHeader.fromMap(result);
@@ -473,12 +474,14 @@ class PowerAuthMethodChannel extends PowerAuthPlatform with MethodChannelHelper 
     List<String>? subjectAltNames,
     PowerAuthSignatureKeyId signatureKeyId,
   ) async {
+    final distinguishedNamesSnapshot = Map.of(distinguishedNames);
+    final subjectAltNamesSnapshot = subjectAltNames == null ? null : List.of(subjectAltNames);
     return await invokeMethod<String>(
       'createCertificateSigningRequest',
       await _authenticate(instanceId, authentication, {
         'instanceId': instanceId,
-        'distinguishedNames': distinguishedNames,
-        'subjectAltNames': subjectAltNames,
+        'distinguishedNames': distinguishedNamesSnapshot,
+        'subjectAltNames': subjectAltNamesSnapshot,
         'signatureKeyId': signatureKeyId.name,
       }),
     );
